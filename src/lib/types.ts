@@ -40,6 +40,8 @@ export interface Property {
   cert40yr: string;
   /** Data-workspace group; used only to present a roll-up in the Partition view. */
   groupName: string;
+  /** Filing entity from the tax returns (e.g. Beraja Investments Ltd); drives the Owner filter. */
+  owner: string;
   /** Set only for cards created by the Data workspace; Groups Clear All removes these cards. */
   dataManaged: 'data' | '';
 }
@@ -82,6 +84,7 @@ export const DEFAULT_PROPERTY: Omit<Property, 'id'> = {
   zoning: '',
   cert40yr: '',
   groupName: '',
+  owner: '',
   dataManaged: '',
 };
 

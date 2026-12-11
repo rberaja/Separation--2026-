@@ -3,6 +3,7 @@ import { nv } from '../lib/finance';
 import { buildReport, type Report } from '../lib/report';
 import { computeSettlement, type Settlement } from '../lib/settlement';
 import { sortProperties } from '../lib/sort';
+import { isOwnerFilter, ownerVisible } from '../lib/owner';
 import type { Partner, Property } from '../lib/types';
 import { initialState, reducer, type Action, type AppState, type TierAssignment } from './reducer';
 
@@ -45,6 +46,7 @@ export function hydratePartitionState(snapshot: unknown): AppState {
       })) as Record<string, TierAssignment>,
       tierCount: saved.tierCount === 3 || saved.tierCount === 4 || saved.tierCount === 5 ? saved.tierCount : initialState.tierCount,
       sort: persistedSort,
+      ownerFilter: isOwnerFilter(saved.ownerFilter) ? saved.ownerFilter : initialState.ownerFilter,
       theme: saved.theme === 'dark' || saved.theme === 'light' ? saved.theme : initialState.theme,
       // Upload notices describe a former browser session and should not be restored.
       upload: initialState.upload,
@@ -100,23 +102,34 @@ export function useDiscountRate(): number {
   return nv(state.discountRate) / 100;
 }
 
+/** Properties shown under the current Owner filter (all of them for "View Both"). */
+export function useVisibleProperties(): Property[] {
+  const { state } = useApp();
+  return useMemo(
+    () => state.ownerFilter === 'all' ? state.properties : state.properties.filter((property) => ownerVisible(state.ownerFilter, property.owner)),
+    [state.properties, state.ownerFilter],
+  );
+}
+
 export function useSettlement(): Settlement {
   const { state } = useApp();
+  const properties = useVisibleProperties();
   const dr = useDiscountRate();
   const { a: pctA } = useOwnership();
   const cash = nv(state.cashEquiv);
   return useMemo(
-    () => computeSettlement(state.properties, dr, pctA, cash),
-    [state.properties, dr, pctA, cash],
+    () => computeSettlement(properties, dr, pctA, cash),
+    [properties, dr, pctA, cash],
   );
 }
 
 export function useSortedProperties(): Property[] {
   const { state } = useApp();
+  const properties = useVisibleProperties();
   const dr = useDiscountRate();
   return useMemo(
-    () => sortProperties(state.properties, state.sort, dr),
-    [state.properties, state.sort, dr],
+    () => sortProperties(properties, state.sort, dr),
+    [properties, state.sort, dr],
   );
 }
 
@@ -135,13 +148,14 @@ export function usePartnerNames(): Record<Partner, string> {
 /** The full report model (property schedule, totals, gaps, verdict) for the Excel and print exports. */
 export function useReport(): Report {
   const { state } = useApp();
+  const properties = useVisibleProperties();
   const settlement = useSettlement();
   const partnerNames = usePartnerNames();
   const { a: pctA } = useOwnership();
   return useMemo(
     () =>
       buildReport({
-        properties: state.properties,
+        properties,
         settlement,
         partnerNames,
         pctA,
@@ -149,6 +163,6 @@ export function useReport(): Report {
         cashEquiv: nv(state.cashEquiv),
         depreciationYear: state.depreciationYear,
       }),
-    [state.properties, settlement, partnerNames, pctA, state.discountRate, state.cashEquiv, state.depreciationYear],
+    [properties, settlement, partnerNames, pctA, state.discountRate, state.cashEquiv, state.depreciationYear],
   );
 }

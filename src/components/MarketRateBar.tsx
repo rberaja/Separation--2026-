@@ -3,6 +3,7 @@ import { useApp, useSettlement } from '../store/AppContext';
 import type { RefKey } from '../lib/glossary';
 import { NumberInput } from './ui/NumberInput';
 import { Term } from './ui/Term';
+import { OwnerFilterSelect } from './ui/OwnerFilterSelect';
 
 /**
  * Portfolio-wide settings set once beneath the toolbar: market discount rate and
@@ -46,6 +47,7 @@ export function MarketRateBar() {
         </div>
       </Setting>
 
+      <OwnerFilterSelect />
     </div>
   );
 }

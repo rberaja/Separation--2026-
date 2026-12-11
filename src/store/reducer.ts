@@ -12,6 +12,7 @@ import {
   type SortState,
   type Theme,
 } from '../lib/types';
+import type { OwnerFilter } from '../lib/owner';
 
 export type UploadKind = 'idle' | 'busy' | 'ok' | 'err';
 export type TierCount = 3 | 4 | 5;
@@ -45,6 +46,8 @@ export interface AppState {
   /** The selected number of NPV-equity tiers in the allocation workspace. */
   tierCount: TierCount;
   sort: SortState;
+  /** Which partnership's properties the Partition and Data pages show. */
+  ownerFilter: OwnerFilter;
   theme: Theme;
   upload: UploadStatus;
 }
@@ -61,6 +64,7 @@ export const initialState: AppState = {
   tierAssignments: {},
   tierCount: 5,
   sort: { key: 'name', asc: true },
+  ownerFilter: 'all',
   theme: 'light',
   upload: { kind: 'idle', message: IDLE_UPLOAD_MESSAGE },
 };
@@ -87,6 +91,7 @@ export type Action =
   | { type: 'settings/discountRate'; value: number | null }
   | { type: 'settings/cashEquiv'; value: number | null }
   | { type: 'settings/depreciationYear'; value: number }
+  | { type: 'settings/ownerFilter'; value: OwnerFilter }
   | { type: 'theme/set'; theme: Theme };
 
 function addProperties(state: AppState, inputs: readonly PropertyInput[]): AppState {
@@ -197,6 +202,8 @@ export function reducer(state: AppState, action: Action): AppState {
         ? { ...state, depreciationYear: action.value }
         : state;
 
+    case 'settings/ownerFilter':
+      return { ...state, ownerFilter: action.value };
     case 'theme/set':
       return { ...state, theme: action.theme };
   }
